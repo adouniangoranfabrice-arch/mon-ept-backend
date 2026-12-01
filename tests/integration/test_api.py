@@ -114,18 +114,25 @@ def test_eleves_import_excel_de_bout_en_bout(client):
     from openpyxl import Workbook
 
     wb = Workbook()
-    for ligne in (["N°", "Nom_prenoms"], [1, "KOUASSI Aya"], [2, "Yao Koffi"], [3, "yao  koffi"]):
+    for ligne in (["N°", "Matricule", "Nom_prenoms"], [1, "26436739y", "KOUASSI Aya"], [2, None, "Yao Koffi"], [3, None, "yao  koffi"]):
         wb.active.append(ligne)
     fichier = io.BytesIO()
     wb.save(fichier)
 
     r = client.post("/api/eleves/lecture", files={"fichier": ("6e1.xlsx", fichier.getvalue())})
     assert r.status_code == 200, r.text
-    assert r.json() == {"noms": ["KOUASSI Aya", "Yao Koffi"], "doublons_fichier": 1}
+    assert r.json() == {"noms": ["KOUASSI Aya", "Yao Koffi"], "matricules": ["26436739Y", ""], "doublons_fichier": 1}
 
-    r = client.post("/api/eleves/import", json={"classe_id": "c1", "noms": r.json()["noms"]})
+    r = client.post("/api/eleves/import", json={"classe_id": "c1", **{k: r.json()[k] for k in ("noms", "matricules")}})
     assert r.status_code == 200, r.text
-    assert len(r.json()["ajoutes"]) == 2 and r.json()["ignores"] == []
+    assert [e["matricule"] for e in r.json()["ajoutes"]] == ["26436739Y", ""] and r.json()["ignores"] == []
+
+    # Saisie groupée des matricules (élèves déjà inscrits)
+    ids = {e["nom_prenoms"]: e["id"] for e in client.get("/api/eleves").json()}
+    r = client.put("/api/eleves/matricules", json={"matricules": [{"eleve_id": ids["Yao Koffi"], "matricule": "25138335s"}]})
+    assert r.status_code == 200 and [e["matricule"] for e in r.json()] == ["25138335S"]
+    r = client.put("/api/eleves/matricules", json={"matricules": [{"eleve_id": ids["Yao Koffi"], "matricule": "26436739Y"}]})
+    assert r.status_code == 400 and "déjà attribué à KOUASSI Aya" in r.json()["detail"]
 
     r = client.post("/api/eleves/import", json={"classe_id": "c1", "noms": ["Yao Koffi", "Traoré Ali"]})
     assert [e["nom_prenoms"] for e in r.json()["ajoutes"]] == ["Traoré Ali"] and r.json()["ignores"] == ["Yao Koffi"]

@@ -86,10 +86,11 @@ class FauxNoteRepository:
 
 
 class FauxLecteurEleves:
-    """Une ligne de texte = un nom (pas besoin d'un vrai fichier Excel dans les tests unitaires)."""
+    """Une ligne de texte = un nom, suivi éventuellement de « ;matricule »
+    (pas besoin d'un vrai fichier Excel dans les tests unitaires)."""
 
-    def lire_noms(self, contenu, nom_fichier):
-        return contenu.decode("utf-8").splitlines()
+    def lire_eleves(self, contenu, nom_fichier):
+        return [(l.split(";") + [""])[:2] for l in contenu.decode("utf-8").splitlines()]
 
 
 class FauxEmploiDuTempsRepository:

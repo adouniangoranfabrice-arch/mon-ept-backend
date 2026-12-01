@@ -37,6 +37,7 @@ class EleveModele(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True)
     nom_prenoms: Mapped[str]
     classe_id: Mapped[str] = mapped_column(ForeignKey("classes.id", ondelete="CASCADE"), index=True)
+    matricule: Mapped[str] = mapped_column(default="", server_default="")
 
 
 class EvaluationModele(Base):
