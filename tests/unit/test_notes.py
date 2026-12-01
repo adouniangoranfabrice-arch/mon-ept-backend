@@ -74,6 +74,19 @@ def test_saisie_refusee(depots):
     assert LireEmploiDuTemps(depots).executer().notes == []  # tout ou rien
 
 
+def test_date_dans_le_trimestre(depots):
+    assert evaluation(depots, date="2026-10-02").trimestre == 1
+    assert evaluation(depots, libelle="D2", trimestre=2, date="2026-12-07").date == "2026-12-07"
+    assert evaluation(depots, libelle="D3", trimestre=3, date="2027-06-11").date == "2027-06-11"
+    with pytest.raises(ErreurValidation, match="dans le 2e trimestre \\(du 07/12/2026 au 12/03/2027\\)"):
+        evaluation(depots, libelle="D4", trimestre=2, date="2026-12-06")
+    with pytest.raises(ErreurValidation, match="dans le 1er trimestre \\(avant le 07/12/2026\\)"):
+        evaluation(depots, libelle="D5", trimestre=1, date="2027-01-10")
+    with pytest.raises(ErreurValidation, match="3e trimestre"):
+        evaluation(depots, libelle="D6", trimestre=3, date="2027-06-12")  # après la fin de l'année
+    assert evaluation(depots, libelle="D7", trimestre=3).date == ""  # date facultative
+
+
 def test_modifier_evaluation_deja_notee(depots):
     ev = evaluation(depots)
     EnregistrerNotes(depots).executer(ev.id, [{"eleve_id": "id1", "valeur": 16}])
