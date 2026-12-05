@@ -7,7 +7,7 @@ def test_donnees_de_depart(client):
     assert len(d["heures"]) == 8
     assert [c["nom"] for c in d["classes"]] == ["Tle D"]
     assert d["seances"] == []
-    assert d["eleves"] == [] and d["evaluations"] == [] and d["notes"] == []
+    assert d["eleves"] == [] and d["evaluations"] == [] and d["notes"] == [] and d["bavardages"] == []
 
 
 def test_crud_classe(client):
@@ -22,6 +22,7 @@ def test_crud_classe(client):
     assert client.get(f"/api/classes/{c['id']}").json()["nom"] == "6e 1"
     assert client.delete(f"/api/classes/{c['id']}").json() == {
         "id": c["id"], "seances_supprimees": 0, "eleves_supprimes": 0, "evaluations_supprimees": 0, "notes_supprimees": 0,
+        "bavardages_supprimes": 0,
     }
     assert client.get(f"/api/classes/{c['id']}").status_code == 404
 
@@ -102,7 +103,7 @@ def test_base_videe_reste_vide_au_redemarrage(app):
     with TestClient(app) as c:
         ViderEmploiDuTemps(app.state.depots).executer()
     with TestClient(app) as c:  # nouveau démarrage (lifespan rejoué)
-        assert c.get("/api/data").json() == {"jours": [], "heures": [], "classes": [], "eleves": [], "evaluations": [], "notes": [], "seances": []}
+        assert c.get("/api/data").json() == {"jours": [], "heures": [], "classes": [], "eleves": [], "evaluations": [], "notes": [], "bavardages": [], "seances": []}
         r = c.post("/api/jours", json={"libelle": "Lundi", "ordre": 1})
         assert r.status_code == 201, r.text
 
@@ -177,3 +178,27 @@ def test_notes_de_bout_en_bout(client):
 
     r = client.delete("/api/classes/c1").json()
     assert (r["evaluations_supprimees"], r["notes_supprimees"], r["eleves_supprimes"]) == (1, 1, 2)
+
+
+def test_bavardages_de_bout_en_bout(client):
+    """Pointage d'un cours → correction → suppression d'un élève puis de la classe."""
+    ajoutes = client.post("/api/eleves/import", json={"classe_id": "c1", "noms": ["Koné Awa", "Yao Koffi"]}).json()["ajoutes"]
+    awa, koffi = (e["id"] for e in ajoutes)
+
+    r = client.put("/api/bavardages", json={"classe_id": "c1", "date": "2026-10-05", "eleve_ids": [awa, koffi]})
+    assert r.status_code == 200, r.text
+    assert sorted(b["eleve_id"] for b in r.json()) == sorted([awa, koffi])
+
+    r = client.put("/api/bavardages", json={"classe_id": "c1", "date": "2026-10-05", "eleve_ids": [koffi]})
+    assert [b["eleve_id"] for b in r.json()] == [koffi]
+    client.put("/api/bavardages", json={"classe_id": "c1", "date": "2026-12-08", "eleve_ids": [koffi, awa]})
+
+    r = client.put("/api/bavardages", json={"classe_id": "c1", "date": "2027-07-14", "eleve_ids": [awa]})
+    assert r.status_code == 400 and "trimestre" in r.json()["detail"]
+
+    d = client.get("/api/data").json()
+    assert sorted((b["eleve_id"], b["date"]) for b in d["bavardages"]) == sorted([(koffi, "2026-10-05"), (koffi, "2026-12-08"), (awa, "2026-12-08")])
+
+    assert client.delete(f"/api/eleves/{koffi}").json()["bavardages_supprimes"] == 2
+    assert client.delete("/api/classes/c1").json()["bavardages_supprimes"] == 1
+    assert client.get("/api/data").json()["bavardages"] == []

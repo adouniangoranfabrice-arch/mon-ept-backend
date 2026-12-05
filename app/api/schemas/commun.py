@@ -18,3 +18,4 @@ class SuppressionOut(Sortie):
     eleves_supprimes: int = 0
     evaluations_supprimees: int = 0
     notes_supprimees: int = 0
+    bavardages_supprimes: int = 0

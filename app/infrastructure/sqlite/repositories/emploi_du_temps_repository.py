@@ -4,7 +4,7 @@ from dataclasses import asdict
 from sqlalchemy import delete, select
 from sqlalchemy.orm import sessionmaker
 
-from ....domain.entities import ENTITES, TABLES, EmploiDuTemps
+from ....domain.entities import ENTITES, TABLES, VOLUMINEUSES, EmploiDuTemps
 from ..modeles import MODELES
 from .base import valider, vers_entite
 
@@ -14,7 +14,7 @@ class SqlEmploiDuTempsRepository:
         self._sessions = sessions
 
     def charger(self, notes: bool = False) -> EmploiDuTemps:
-        tables = [t for t in TABLES if notes or t != "notes"]
+        tables = [t for t in TABLES if notes or t not in VOLUMINEUSES]
         with self._sessions() as s:
             return EmploiDuTemps(
                 **{t: [vers_entite(ENTITES[t], o) for o in s.scalars(select(MODELES[t]))] for t in tables}

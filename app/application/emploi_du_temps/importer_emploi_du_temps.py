@@ -10,6 +10,7 @@ class ImporterEmploiDuTemps(CasUsage):
     def executer(self, donnees: dict[str, list[dict]]) -> EmploiDuTemps:
         accepte = EmploiDuTemps()
         notes_vues: set[tuple[str, str]] = set()
+        bavardages_vus: set[tuple[str, str]] = set()
         for table in TABLES:
             ids: set[str] = set()
             for i, brut in enumerate(donnees.get(table, []), start=1):
@@ -22,6 +23,11 @@ class ImporterEmploiDuTemps(CasUsage):
                     if cle in notes_vues:
                         raise ErreurValidation(f"Import refusé (note n°{i}) : deux notes pour le même élève et la même évaluation.")
                     notes_vues.add(cle)
+                if table == "bavardages":
+                    cle = (entite.eleve_id, entite.date)
+                    if cle in bavardages_vus:
+                        raise ErreurValidation(f"Import refusé (bavardage n°{i}) : deux fois le même élève le même jour.")
+                    bavardages_vus.add(cle)
                 if message := entite.erreur(accepte):
                     raise ErreurValidation(f"Import refusé ({NOMS[table]} n°{i}) : {message}")
                 ids.add(entite.id)

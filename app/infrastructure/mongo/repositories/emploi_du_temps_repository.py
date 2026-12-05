@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from pymongo.database import Database
 
-from ....domain.entities import ENTITES, TABLES, EmploiDuTemps
+from ....domain.entities import ENTITES, TABLES, VOLUMINEUSES, EmploiDuTemps
 from ..client import supporte_transactions
 from .base import vers_document, vers_entite
 
@@ -18,7 +18,7 @@ class MongoEmploiDuTempsRepository:
     def charger(self, notes: bool = False) -> EmploiDuTemps:
         """Les collections sont lues en parallèle : le temps total ≈ une seule requête
         au lieu de la somme (chaque aller-retour vers Atlas coûte ~100-200 ms)."""
-        tables = [t for t in TABLES if notes or t != "notes"]
+        tables = [t for t in TABLES if notes or t not in VOLUMINEUSES]
         # batch_size élevé : tout arrive en un seul aller-retour (sinon pymongo coupe à 101 documents)
         lire = lambda t: [vers_entite(ENTITES[t], d) for d in self._db[t].find(batch_size=10_000)]
         return EmploiDuTemps(**dict(zip(tables, _POOL.map(lire, tables))))

@@ -7,6 +7,7 @@ from ...domain.ports.repositories import Depots
 from ..excel.lecteur_eleves import LecteurExcelEleves
 from ..identifiants import generer_uuid
 from .client import creer_fabrique_sessions, creer_moteur
+from .repositories.bavardage_repository import SqlBavardageRepository
 from .repositories.classe_repository import SqlClasseRepository
 from .repositories.eleve_repository import SqlEleveRepository
 from .repositories.emploi_du_temps_repository import SqlEmploiDuTempsRepository
@@ -28,6 +29,7 @@ def creer_depots_sqlite(chemin: Path) -> tuple[Engine, Depots]:
         eleves=SqlEleveRepository(sessions),
         evaluations=SqlEvaluationRepository(sessions),
         notes=SqlNoteRepository(sessions),
+        bavardages=SqlBavardageRepository(sessions),
         seances=SqlSeanceRepository(sessions),
         generer_id=generer_uuid,
         lecteur_eleves=LecteurExcelEleves(),

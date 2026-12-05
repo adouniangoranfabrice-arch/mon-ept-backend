@@ -85,6 +85,26 @@ class FauxNoteRepository:
         return self._garder(lambda n: n.eleve_id not in eleve_ids)
 
 
+class FauxBavardageRepository:
+    def __init__(self, stockage: _Stockage):
+        self._st = stockage
+
+    def _garder(self, condition):
+        avant = len(self._st.edt.bavardages)
+        self._st.edt.bavardages = [b for b in self._st.edt.bavardages if condition(b)]
+        return avant - len(self._st.edt.bavardages)
+
+    def remplacer_pour_cours(self, classe_id, date, bavardages):
+        self._garder(lambda b: (b.classe_id, b.date) != (classe_id, date))
+        self._st.edt.bavardages.extend(deepcopy(bavardages))
+
+    def supprimer_par_classe(self, classe_id):
+        return self._garder(lambda b: b.classe_id != classe_id)
+
+    def supprimer_par_eleves(self, eleve_ids):
+        return self._garder(lambda b: b.eleve_id not in eleve_ids)
+
+
 class FauxLecteurEleves:
     """Une ligne de texte = un nom, suivi éventuellement de « ;matricule »
     (pas besoin d'un vrai fichier Excel dans les tests unitaires)."""
@@ -100,7 +120,7 @@ class FauxEmploiDuTempsRepository:
     def charger(self, notes=False):
         edt = deepcopy(self._st.edt)
         if not notes:
-            edt.notes = []
+            edt.notes, edt.bavardages = [], []
         return edt
 
     def remplacer_tout(self, edt):
@@ -118,6 +138,7 @@ def faux_depots(edt: EmploiDuTemps | None = None) -> Depots:
         eleves=FauxEleveRepository(st, "eleves"),
         evaluations=FauxEvaluationRepository(st, "evaluations"),
         notes=FauxNoteRepository(st),
+        bavardages=FauxBavardageRepository(st),
         seances=FauxSeanceRepository(st, "seances"),
         generer_id=lambda: f"id{next(numeros)}",
         lecteur_eleves=FauxLecteurEleves(),

@@ -49,7 +49,7 @@ Les variables d'environnement du système sont prioritaires sur le fichier `.env
 
 ### Stockage
 
-- **MongoDB** : collections `jours`, `heures`, `classes`, `eleves`, `evaluations`, `notes`, `seances`
+- **MongoDB** : collections `jours`, `heures`, `classes`, `eleves`, `evaluations`, `notes`, `bavardages`, `seances`
   (l'id de chaque élément est le `_id`). Les index sont créés au démarrage :
   un seul cours par jour + heure (`uq_seance_creneau`), une seule note par élève et par évaluation (`uq_note_eleve`)…
   Une base vidée volontairement n'est pas re-remplie avec les données de départ.
@@ -117,6 +117,19 @@ inscrits sont ignorés (comparaison sans accents ni majuscules). Un ancien `.xls
 
 `null` = pas de note (absent). L'enregistrement est **tout ou rien** : une seule note invalide et rien n'est écrit.
 
+### Bavardages
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| PUT | `/api/bavardages` | Pointe les élèves qui ont bavardé pendant le cours d'une classe, un jour donné |
+
+```json
+{ "classe_id": "…", "date": "2026-10-05", "eleve_ids": ["…", "…"] }
+```
+
+Remplace le pointage de cette classe ce jour-là (liste vide = personne). La date doit tomber dans un
+trimestre ; le trimestre d'un bavardage se déduit de sa date. Un élève au plus une fois par jour.
+
 ---
 
 ## Règles métier
@@ -140,8 +153,8 @@ inscrits sont ignorés (comparaison sans accents ni majuscules). Un ancien `.xls
 | On supprime… | … ce qui part avec |
 |---|---|
 | Un jour ou une heure | Ses séances |
-| Une classe | Ses séances, ses élèves, ses évaluations et leurs notes |
-| Un élève | Ses notes (aussi s'il **change de classe**) |
+| Une classe | Ses séances, ses élèves, ses évaluations et leurs notes, ses bavardages |
+| Un élève | Ses notes et ses bavardages (aussi s'il **change de classe**) |
 | Une évaluation | Ses notes |
 
 ---
@@ -221,6 +234,7 @@ backend/
 │   │   ├── commun/crud.py          #    comportement commun (lister, voir, créer, modifier, supprimer)
 │   │   ├── jours/  heures/  classes/  seances/  eleves/  evaluations/
 │   │   ├── notes/                  #    enregistrer_notes
+│   │   ├── bavardages/             #    enregistrer_bavardages
 │   │   └── emploi_du_temps/        #    lire, importer, réinitialiser, vider
 │   │
 │   ├── infrastructure/             # ❸ ADAPTATEURS : implémentent les ports

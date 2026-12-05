@@ -60,6 +60,15 @@ class NoteModele(Base):
     valeur: Mapped[float]
 
 
+class BavardageModele(Base):
+    __tablename__ = "bavardages"
+    __table_args__ = (UniqueConstraint("eleve_id", "date", name="uq_bavardage_eleve_jour"),)
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    classe_id: Mapped[str] = mapped_column(ForeignKey("classes.id", ondelete="CASCADE"), index=True)
+    eleve_id: Mapped[str] = mapped_column(ForeignKey("eleves.id", ondelete="CASCADE"), index=True)
+    date: Mapped[str]
+
+
 class SeanceModele(Base):
     __tablename__ = "seances"
     __table_args__ = (UniqueConstraint("jour_id", "heure_id", name="uq_seance_creneau"),)
@@ -73,5 +82,5 @@ class SeanceModele(Base):
 
 MODELES = {
     "jours": JourModele, "heures": HeureModele, "classes": ClasseModele, "eleves": EleveModele,
-    "evaluations": EvaluationModele, "notes": NoteModele, "seances": SeanceModele,
+    "evaluations": EvaluationModele, "notes": NoteModele, "bavardages": BavardageModele, "seances": SeanceModele,
 }

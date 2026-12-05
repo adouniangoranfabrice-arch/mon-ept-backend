@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict
 
+from .bavardage import BavardageIn, BavardageOut
 from .classe import ClasseIn, ClasseOut
 from .commun import Sortie
 from .eleve import EleveIn, EleveOut
@@ -19,6 +20,7 @@ class EmploiDuTempsIn(BaseModel):
     eleves: list[EleveIn] = []  # absents des anciennes sauvegardes
     evaluations: list[EvaluationIn] = []
     notes: list[NoteIn] = []
+    bavardages: list[BavardageIn] = []
     seances: list[SeanceIn]
 
 
@@ -29,4 +31,5 @@ class EmploiDuTempsOut(Sortie):
     eleves: list[EleveOut]
     evaluations: list[EvaluationOut]
     notes: list[NoteOut]
+    bavardages: list[BavardageOut]
     seances: list[SeanceOut]

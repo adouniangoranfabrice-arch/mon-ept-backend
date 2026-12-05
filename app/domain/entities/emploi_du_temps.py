@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import MISSING, dataclass, field, fields
 
 from ..errors import ErreurValidation
+from .bavardage import Bavardage
 from .classe import Classe
 from .eleve import Eleve, cle_nom
 from .evaluation import Evaluation
@@ -12,17 +13,19 @@ from .jour import Jour
 from .note import Note
 from .seance import Seance
 
-Entite = Jour | Heure | Classe | Eleve | Evaluation | Note | Seance
+Entite = Jour | Heure | Classe | Eleve | Evaluation | Note | Bavardage | Seance
 
 # Ordre logique : chaque table ne dépend que des précédentes
-TABLES: tuple[str, ...] = ("jours", "heures", "classes", "eleves", "evaluations", "notes", "seances")
+TABLES: tuple[str, ...] = ("jours", "heures", "classes", "eleves", "evaluations", "notes", "bavardages", "seances")
+# Tables nombreuses, chargées seulement quand on en a besoin (voir EmploiDuTempsRepository.charger)
+VOLUMINEUSES: tuple[str, ...] = ("notes", "bavardages")
 ENTITES: dict[str, type] = {
     "jours": Jour, "heures": Heure, "classes": Classe, "eleves": Eleve,
-    "evaluations": Evaluation, "notes": Note, "seances": Seance,
+    "evaluations": Evaluation, "notes": Note, "bavardages": Bavardage, "seances": Seance,
 }
 NOMS: dict[str, str] = {
     "jours": "jour", "heures": "créneau", "classes": "classe", "eleves": "élève",
-    "evaluations": "évaluation", "notes": "note", "seances": "séance",
+    "evaluations": "évaluation", "notes": "note", "bavardages": "bavardage", "seances": "séance",
 }
 # Champ des séances qui pointe vers chaque table de référence
 LIEN_SEANCE: dict[str, str] = {"jours": "jour_id", "heures": "heure_id", "classes": "classe_id"}
@@ -36,6 +39,7 @@ class EmploiDuTemps:
     eleves: list[Eleve] = field(default_factory=list)
     evaluations: list[Evaluation] = field(default_factory=list)
     notes: list[Note] = field(default_factory=list)
+    bavardages: list[Bavardage] = field(default_factory=list)
     seances: list[Seance] = field(default_factory=list)
 
     def liste(self, table: str) -> list:
@@ -60,7 +64,7 @@ class EmploiDuTemps:
 
     def trie(self) -> EmploiDuTemps:
         """Ordre d'affichage : lundi → dimanche, H1 → H8, 6e → Tle, élèves par classe puis nom,
-        évaluations par classe, trimestre puis date, séances par jour puis heure."""
+        évaluations par classe, trimestre puis date, bavardages par date, séances par jour puis heure."""
         jours = sorted(self.jours, key=lambda j: j.ordre)
         heures = sorted(self.heures, key=lambda h: h.heure_debut)
         ordre_j = {j.id: j.ordre for j in jours}
@@ -76,6 +80,7 @@ class EmploiDuTemps:
                 self.evaluations, key=lambda v: (rang_c.get(v.classe_id, 9999), v.trimestre, v.date or "9999", v.libelle)
             ),
             notes=list(self.notes),
+            bavardages=sorted(self.bavardages, key=lambda b: (b.date, rang_c.get(b.classe_id, 9999))),
             seances=sorted(self.seances, key=lambda s: (ordre_j.get(s.jour_id, 99), debut_h.get(s.heure_id, ""))),
         )
 

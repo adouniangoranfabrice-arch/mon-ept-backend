@@ -58,13 +58,14 @@ class ResultatSuppression:
     eleves_supprimes: int = 0
     evaluations_supprimees: int = 0
     notes_supprimees: int = 0
+    bavardages_supprimes: int = 0
 
 
 class SupprimerElement(_ParTable):
     """Suppression en cascade :
     - jour, créneau ou classe → ses séances ;
-    - classe → ses élèves, ses évaluations et leurs notes ;
-    - élève → ses notes ;  évaluation → ses notes."""
+    - classe → ses élèves, ses évaluations et leurs notes, ses bavardages ;
+    - élève → ses notes et ses bavardages ;  évaluation → ses notes."""
 
     def executer(self, id: str) -> ResultatSuppression:
         self._exiger(id)
@@ -75,9 +76,11 @@ class SupprimerElement(_ParTable):
             evaluations = [v.id for v in self.depots.emploi_du_temps.charger().evaluations if v.classe_id == id]
             r.notes_supprimees = self.depots.notes.supprimer_par_evaluations(evaluations)
             r.evaluations_supprimees = self.depots.evaluations.supprimer_par_classe(id)
+            r.bavardages_supprimes = self.depots.bavardages.supprimer_par_classe(id)
             r.eleves_supprimes = self.depots.eleves.supprimer_par_classe(id)
         if self.table == "eleves":
             r.notes_supprimees = self.depots.notes.supprimer_par_eleves([id])
+            r.bavardages_supprimes = self.depots.bavardages.supprimer_par_eleves([id])
         if self.table == "evaluations":
             r.notes_supprimees = self.depots.notes.supprimer_par_evaluations([id])
         self.depots.de(self.table).supprimer(id)

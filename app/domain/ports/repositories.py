@@ -5,7 +5,7 @@ Implémentations : infrastructure/sqlite/repositories/ (application) et tests/un
 from dataclasses import dataclass
 from typing import Protocol, TypeVar
 
-from ..entities import Classe, Eleve, EmploiDuTemps, Evaluation, Heure, Jour, Note, Seance
+from ..entities import Bavardage, Classe, Eleve, EmploiDuTemps, Evaluation, Heure, Jour, Note, Seance
 from .fichiers import LecteurListeEleves
 from .identifiants import GenerateurId
 
@@ -63,6 +63,16 @@ class NoteRepository(Protocol):
     def supprimer_par_eleves(self, eleve_ids: list[str]) -> int: ...
 
 
+class BavardageRepository(Protocol):
+    def remplacer_pour_cours(self, classe_id: str, date: str, bavardages: list[Bavardage]) -> None:
+        """Remplace les bavardages d'une classe pour un jour de cours (pointage)."""
+        ...
+
+    def supprimer_par_classe(self, classe_id: str) -> int: ...
+
+    def supprimer_par_eleves(self, eleve_ids: list[str]) -> int: ...
+
+
 class SeanceRepository(Repository[Seance], Protocol):
     def supprimer_liees(self, champ: str, id: str) -> int:
         """Supprime les séances dont `champ` (jour_id, heure_id, classe_id) vaut `id` ; renvoie leur nombre."""
@@ -73,7 +83,7 @@ class EmploiDuTempsRepository(Protocol):
     """Accès à l'ensemble des données (lecture globale, import)."""
 
     def charger(self, notes: bool = False) -> EmploiDuTemps:
-        """Toutes les données. Les notes (nombreuses) ne sont chargées que si `notes` est vrai."""
+        """Toutes les données. Les notes et bavardages (nombreux) ne sont chargés que si `notes` est vrai."""
         ...
 
     def remplacer_tout(self, edt: EmploiDuTemps) -> None:
@@ -93,6 +103,7 @@ class Depots:
     eleves: EleveRepository
     evaluations: EvaluationRepository
     notes: NoteRepository
+    bavardages: BavardageRepository
     seances: SeanceRepository
     generer_id: GenerateurId
     lecteur_eleves: LecteurListeEleves

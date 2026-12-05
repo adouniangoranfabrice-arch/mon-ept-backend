@@ -14,7 +14,7 @@ LIBELLES = {
     "classe_id": "Classe", "salle": "Salle", "recurrente": "Récurrente",
     "nom_prenoms": "Nom et prénoms", "noms": "Liste des élèves", "fichier": "Fichier",
     "trimestre": "Trimestre", "date": "Date", "bareme": "Barème", "coefficient": "Coefficient",
-    "valeur": "Note", "matricule": "Matricule", "matricules": "Matricules", "evaluation_id": "Évaluation", "eleve_id": "Élève",
+    "valeur": "Note", "matricule": "Matricule", "matricules": "Matricules", "evaluation_id": "Évaluation", "eleve_id": "Élève", "eleve_ids": "Élèves",
 }
 
 

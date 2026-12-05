@@ -2,7 +2,7 @@
 from pymongo import ASCENDING
 from pymongo.database import Database
 
-COLLECTIONS = ("jours", "heures", "classes", "eleves", "evaluations", "notes", "seances")
+COLLECTIONS = ("jours", "heures", "classes", "eleves", "evaluations", "notes", "bavardages", "seances")
 
 
 MARQUEUR = {"_id": "initialisation"}
@@ -19,6 +19,8 @@ def create_indexes(db: Database) -> bool:
     db.evaluations.create_index([("classe_id", ASCENDING), ("trimestre", ASCENDING)], name="evaluation_classe_trimestre")
     db.notes.create_index([("evaluation_id", ASCENDING), ("eleve_id", ASCENDING)], unique=True, name="uq_note_eleve")
     db.notes.create_index("eleve_id", name="note_eleve")
+    db.bavardages.create_index([("eleve_id", ASCENDING), ("date", ASCENDING)], unique=True, name="uq_bavardage_eleve_jour")
+    db.bavardages.create_index([("classe_id", ASCENDING), ("date", ASCENDING)], name="bavardage_classe_jour")
 
     deja_initialisee = db.meta.find_one(MARQUEUR) is not None
     vide = all(db[c].estimated_document_count() == 0 for c in COLLECTIONS)
